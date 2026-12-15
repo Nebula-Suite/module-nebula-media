@@ -1,7 +1,7 @@
 # nebula/module-media
 ![Nebula Admin](https://img.shields.io/badge/Nebula-Admin-0E6B68) ![Free](https://img.shields.io/badge/Edition-Free-1C6B45) ![Included in Pro](https://img.shields.io/badge/Also%20in-Pro-B4560F)
 
-> Read-only mirror of [nebula-admin/code/Nebula/Media](https://github.com/Nebula-Suite/nebula-admin/tree/main/code/Nebula/Media). Open issues and pull requests there.
+> Read-only mirror of [admin/src/module-nebula-media](https://github.com/Nebula-Suite/admin/tree/main/src/module-nebula-media). Open issues and pull requests there.
 
 Nebula_Media. Part of the Nebula admin theme for Magento Open Source and MageOS.
 
