@@ -157,14 +157,16 @@ class AllowedMediaFoldersTest extends TestCase
     {
         $folders = $this->service();
 
-        foreach ([
+        foreach (
+            [
             'downloadable',
             'downloadable/files',
             'customer',
             'customer_address',
             'import',
             'export',
-        ] as $directory) {
+            ] as $directory
+        ) {
             $this->assertFalse($folders->isListable($directory), $directory . ' must not list');
         }
     }
