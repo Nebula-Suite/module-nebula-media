@@ -26,6 +26,7 @@ use Nebula\Media\Model\DuplicateFinder;
 use Nebula\Media\Model\TrashBin;
 use Nebula\Media\Model\ResourceModel\PathAlias;
 use Nebula\Media\Model\Usage\MediaUsagePool;
+use Nebula\Media\Api\V1\MediaUsageSourceInterface;
 
 /**
  * Pins the allowed-folder gate on the two rename paths.
@@ -102,7 +103,9 @@ class MediaPickerRenameTest extends TestCase
             $this->createMock(MediaIndexer::class),
             $this->thumbnails,
             $this->createMock(CoreAssetMetadata::class),
-            new MediaUsagePool($this->createMock(LoggerInterface::class), []),
+            new MediaUsagePool($this->createMock(LoggerInterface::class), [
+                $this->createMock(MediaUsageSourceInterface::class),
+            ]),
             $this->createMock(PathAlias::class),
             $this->createMock(AssetMetadataWriter::class),
             $this->createMock(DuplicateFinder::class),

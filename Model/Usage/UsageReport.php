@@ -19,11 +19,13 @@ class UsageReport
      * @param array<string, MediaUsage[]> $usages keyed by media-relative path
      * @param bool $complete whether every source answered
      * @param string[] $problems merchant-facing reasons the answer is incomplete
+     * @param bool $searched whether every source ran; false means the content itself was not checked
      */
     public function __construct(
         public readonly array $usages,
         public readonly bool $complete,
-        public readonly array $problems
+        public readonly array $problems,
+        public readonly bool $searched = true
     ) {
     }
 
