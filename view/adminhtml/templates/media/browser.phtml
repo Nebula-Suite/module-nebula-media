@@ -201,6 +201,11 @@ declare(strict_types=1);
                 paints the big "Drop images to upload" overlay over the folder the merchant is
                 aiming at, then tries to upload a file that is already here.
             */ ?>
+            <?php /* Outside the scrolling grid so it stays in view, and always present so it is announced. */ ?>
+            <div role="alert" tabindex="-1">
+                <p x-show="errorMessage" x-cloak class="nebula-media__error" x-text="errorMessage"></p>
+            </div>
+
             <div class="nebula-media-grid-wrap"
                  @dragover.prevent="dragPayload.length || (dragging = true)"
                  @dragleave.prevent="dragging = false"
@@ -222,7 +227,6 @@ declare(strict_types=1);
                     <span><?= $escaper->escapeHtml((string) __('Run bin/magento nebula:media:index to list your library.')) ?></span>
                 </div>
 
-                <p x-show="errorMessage" x-cloak class="nebula-media__error" x-text="errorMessage"></p>
                 <p x-show="loading" x-cloak class="nebula-media__loading"><?= $escaper->escapeHtml((string) __('Loading…')) ?></p>
 
                 <div x-show="!files.length && !loading" x-cloak class="nebula-media__empty">
@@ -265,6 +269,7 @@ declare(strict_types=1);
                              @dragstart="startFileDrag(file, $event)"
                              @dragend="endFileDrag()"
                              class="nebula-media-tile"
+                             :data-file-id="file.id"
                              :class="(inspected && inspected.id === file.id) || isBulkSelected(file) ? 'is-selected' : ''">
                             <div class="nebula-media-tile__frame">
                                 <template x-if="file.thumbUrl">
