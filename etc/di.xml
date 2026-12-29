@@ -95,6 +95,46 @@
         <arguments>
             <argument name="sources" xsi:type="array">
                 <item name="core_content" xsi:type="object">Nebula\Media\Model\Usage\CoreContentUsageSource</item>
+                <item name="content_fields" xsi:type="object">Nebula\Media\Model\Usage\ContentFieldUsageSource</item>
+            </argument>
+        </arguments>
+    </type>
+
+    <type name="Nebula\Media\Model\Usage\CoreContentFields">
+        <arguments>
+            <argument name="owners" xsi:type="array">
+                <item name="cms_block" xsi:type="array">
+                    <item name="observer" xsi:type="string">Magento\MediaContentCms\Observer\Block</item>
+                    <item name="synchronizer" xsi:type="string">Magento\MediaContentSynchronizationCms\Model\Synchronizer\Block</item>
+                </item>
+                <item name="cms_page" xsi:type="array">
+                    <item name="observer" xsi:type="string">Magento\MediaContentCms\Observer\Page</item>
+                    <item name="synchronizer" xsi:type="string">Magento\MediaContentSynchronizationCms\Model\Synchronizer\Page</item>
+                </item>
+                <item name="catalog_category" xsi:type="array">
+                    <item name="observer" xsi:type="string">Magento\MediaContentCatalog\Observer\Category</item>
+                    <item name="synchronizer" xsi:type="string">Magento\MediaContentSynchronizationCatalog\Model\Synchronizer\Category</item>
+                </item>
+                <item name="catalog_product" xsi:type="array">
+                    <item name="observer" xsi:type="string">Magento\MediaContentCatalog\Observer\Product</item>
+                    <item name="synchronizer" xsi:type="string">Magento\MediaContentSynchronizationCatalog\Model\Synchronizer\Product</item>
+                </item>
+            </argument>
+            <argument name="fields" xsi:type="array">
+                <item name="cms_block" xsi:type="array">
+                    <item name="content" xsi:type="string">content</item>
+                </item>
+                <item name="cms_page" xsi:type="array">
+                    <item name="content" xsi:type="string">content</item>
+                </item>
+                <item name="catalog_category" xsi:type="array">
+                    <item name="image" xsi:type="string">image</item>
+                    <item name="description" xsi:type="string">description</item>
+                </item>
+                <item name="catalog_product" xsi:type="array">
+                    <item name="description" xsi:type="string">description</item>
+                    <item name="short_description" xsi:type="string">short_description</item>
+                </item>
             </argument>
         </arguments>
     </type>

@@ -38,6 +38,10 @@ class MediaPicker
     /** @var string Sentinel id representing the media storage root node. */
     public const ROOT_ID = '__root__';
 
+    private const OPERATION_DELETE = 'delete';
+    private const OPERATION_MOVE = 'move';
+    private const OPERATION_RENAME = 'rename';
+
     /** @var \Magento\Framework\Filesystem\DriverInterface|null Media directory driver, resolved once. */
     private ?DriverInterface $driver = null;
 
@@ -309,7 +313,7 @@ class MediaPicker
         $absolutePath = $this->resolveFilePath($fileId);
         $relativePath = $this->toSubscriberPath($absolutePath);
 
-        $this->assertNotReferenced([$relativePath]);
+        $this->assertUnused([$relativePath], self::OPERATION_DELETE);
 
         $this->storage->deleteFile($absolutePath);
 
@@ -334,13 +338,6 @@ class MediaPicker
      * The workflow gap this closes: the picker could rename a file for two releases and could not
      * put it anywhere else, so reorganising a library meant downloading and re-uploading, which
      * loses every reference to it.
-     *
-     * REFUSES ON DOUBT, unlike delete. The asymmetry is deliberate and documented on
-     * {@see assertNotReferenced()}: a delete is something a merchant explicitly asked for, and
-     * blocking it whenever core's gallery index has not caught up would make the button useless.
-     * A move breaks references SILENTLY — the merchant asked to tidy up, not to destroy anything —
-     * so anything the usage sources cannot vouch for stops it, and the cost of being wrong is one
-     * synchronisation run rather than a broken storefront page.
      *
      * All-or-nothing: the guard runs over the whole selection before a single file is touched.
      * Moving four of six and reporting a failure leaves a merchant with a half-tidied folder and no
@@ -396,7 +393,7 @@ class MediaPicker
             ];
         }
 
-        $this->assertSafeToMove(array_column($plan, 'from'));
+        $this->assertUnused(array_column($plan, 'from'), self::OPERATION_MOVE);
 
         $moves = [];
         $touchedDirectories = [];
@@ -479,14 +476,7 @@ class MediaPicker
     /**
      * Move files to the trash, where they can be got back.
      *
-     * WARNS WHERE DELETE REFUSES, and the reason is that the outcome is reversible. Permanent
-     * delete blocks on a found reference because the merchant cannot undo it; trash tells them
-     * what they just broke and leaves the fix one click away. Refusing here would push them back
-     * to a permanent delete to get the job done, which is the opposite of what this is for.
-     *
-     * It does NOT relax the check for doubt either way: an incomplete usage answer is logged, as
-     * with delete. Move is the operation that fails closed, because moving breaks references
-     * silently and nothing tells the merchant it happened.
+     * Refused like a permanent delete: a trashed file is gone from every page that shows it.
      *
      * @param string[] $fileIds
      * @return array<string, mixed>
@@ -506,20 +496,7 @@ class MediaPicker
             $paths[] = $this->toSubscriberPath($absolutePath);
         }
 
-        // Ask, but do not refuse. The answer becomes a warning the merchant can act on while the
-        // files are still recoverable.
-        $report = $this->usagePool->findUsages($paths);
-        $warnings = [];
-
-        if ($report->usages !== []) {
-            $found = $report->all();
-            $named = array_slice(array_map(static fn ($usage) => $usage->describe(), $found), 0, 3);
-            $warnings[] = (string) __(
-                'Still used in %1%2. Restore from Recently deleted if that was not intended.',
-                implode(', ', $named),
-                count($found) > count($named) ? __(' and %1 more', count($found) - count($named)) : ''
-            );
-        }
+        $this->assertUnused($paths, self::OPERATION_DELETE);
 
         $batchId = date('YmdHis') . bin2hex(random_bytes(2));
         $trashed = $this->trashBin->trash($paths, $batchId);
@@ -540,7 +517,7 @@ class MediaPicker
         return [
             'trashed' => $trashed,
             'batchId' => $batchId,
-            'warnings' => $warnings,
+            'warnings' => [],
             'contents' => $this->getContents($pathId, $view),
         ];
     }
@@ -567,86 +544,77 @@ class MediaPicker
     }
 
     /**
-     * Refuse a move that would break a reference, INCLUDING one we merely cannot rule out.
+     * Refuse an operation that would break a reference, or whose references could not be checked.
      *
      * @param string[] $relativePaths
+     * @param self::OPERATION_* $operation
      * @throws LocalizedException
      */
-    private function assertSafeToMove(array $relativePaths): void
+    private function assertUnused(array $relativePaths, string $operation): void
     {
         $report = $this->usagePool->findUsages($relativePaths);
 
-        if (!$report->hasBlockingUsages()) {
+        // A file core never indexed only stops a move: its content was still searched.
+        $blocked = $operation === self::OPERATION_MOVE
+            ? $report->hasBlockingUsages()
+            : !$report->searched || $report->usages !== [];
+
+        if (!$blocked) {
             return;
-        }
-
-        if ($report->usages !== []) {
-            $found = $report->all();
-            $named = array_slice(array_map(static fn ($usage) => $usage->describe(), $found), 0, 3);
-
-            throw new LocalizedException(__(
-                'Cannot move: still used in %1%2. Moving would break those references.',
-                implode(', ', $named),
-                count($found) > count($named) ? __(' and %1 more', count($found) - count($named)) : ''
-            ));
-        }
-
-        // Nothing found, but the answer is incomplete. Say WHY rather than refusing blankly: the
-        // merchant can act on "run media gallery synchronisation" and cannot act on "no".
-        throw new LocalizedException(__(
-            'Cannot move: %1',
-            implode(' ', $report->problems)
-        ));
-    }
-
-    /**
-     * Refuse a delete that would break something that points at these files.
-     *
-     * BLOCKS ON EVIDENCE, NOT ON DOUBT, and that asymmetry is deliberate. A found reference stops
-     * the delete and names where, because deleting it breaks a page a merchant can see. An
-     * incomplete answer — a source that failed, or files Magento's gallery synchronisation has
-     * never indexed — does NOT stop the delete: on a fresh install core knows about almost
-     * nothing, so refusing on doubt would make delete unusable and teach merchants that the check
-     * is noise. It is logged instead.
-     *
-     * Move gets the stricter rule. There, breaking a reference is silent, the merchant did not ask
-     * to destroy anything, and a false stop costs them one sync run. So Move refuses on
-     * {@see UsageReport::hasBlockingUsages()}, which includes doubt, and delete refuses only on
-     * proof. Same seam, different threshold, because the consequences of being wrong differ.
-     *
-     * @param string[] $relativePaths
-     * @throws LocalizedException
-     */
-    private function assertNotReferenced(array $relativePaths): void
-    {
-        if ($relativePaths === []) {
-            return;
-        }
-
-        $report = $this->usagePool->findUsages($relativePaths);
-
-        if (!$report->complete) {
-            $this->logger->info(sprintf(
-                'Nebula media: deleting with an incomplete usage answer (%s).',
-                implode('; ', $report->problems)
-            ));
         }
 
         if ($report->usages === []) {
-            return;
+            $problems = implode(' ', $report->problems);
+
+            throw new LocalizedException(match ($operation) {
+                self::OPERATION_DELETE => __('Cannot delete: %1', $problems),
+                self::OPERATION_MOVE => __('Cannot move: %1', $problems),
+                self::OPERATION_RENAME => __('Cannot rename: %1', $problems),
+            });
         }
 
         $found = $report->all();
 
-        // Name the first few rather than a count. "3 places" sends a merchant hunting; "cms_page
-        // #12 (content)" is something they can open.
-        $named = array_slice(array_map(static fn ($usage) => $usage->describe(), $found), 0, 3);
+        // Name the first few rather than a count, so the merchant can open them.
+        $named = implode(', ', array_slice(array_map(static fn ($usage) => $usage->describe(), $found), 0, 3));
+        $more = count($found) > 3 ? __(' and %1 more', count($found) - 3) : '';
 
-        throw new LocalizedException(__(
-            'Cannot delete: still used in %1%2. Remove the references first.',
-            implode(', ', $named),
-            count($found) > count($named) ? __(' and %1 more', count($found) - count($named)) : ''
-        ));
+        throw new LocalizedException(match ($operation) {
+            self::OPERATION_DELETE => __(
+                'Cannot delete: still used in %1%2. Remove the references first.',
+                $named,
+                $more
+            ),
+            self::OPERATION_MOVE => __(
+                'Cannot move: still used in %1%2. Moving would break those references.',
+                $named,
+                $more
+            ),
+            self::OPERATION_RENAME => __(
+                'Cannot rename: still used in %1%2. Renaming would break those references.',
+                $named,
+                $more
+            ),
+        });
+    }
+
+    /**
+     * Every file below a folder, read from disk: the listing index can lag behind it.
+     *
+     * @return string[] media-relative paths
+     */
+    private function filesUnder(string $relativeDirectory): array
+    {
+        $driver = $this->driver();
+        $directory = rtrim($this->imagesHelper->getStorageRoot(), '/') . '/' . $relativeDirectory;
+
+        if (!$driver->isDirectory($directory)) {
+            return [];
+        }
+
+        $files = array_filter($driver->readDirectoryRecursively($directory), [$driver, 'isFile']);
+
+        return array_values(array_map(fn (string $path): string => $this->toSubscriberPath($path), $files));
     }
 
     /**
@@ -666,7 +634,7 @@ class MediaPicker
 
         // A folder delete is the destructive action with the widest blast radius, so it is checked
         // against the same sources as a single file — before the bytes go, not after.
-        $this->assertNotReferenced($this->assetIndex->getPathsUnder($relativeDirectory));
+        $this->assertUnused($this->filesUnder($relativeDirectory), self::OPERATION_DELETE);
 
         $this->storage->deleteDirectory($path);
 
@@ -711,6 +679,8 @@ class MediaPicker
             if ($this->driver()->isExists($target)) {
                 throw new LocalizedException(__('A folder named "%1" already exists here.', $sanitizedName));
             }
+
+            $this->assertUnused($this->filesUnder($this->toSubscriberPath($path)), self::OPERATION_RENAME);
 
             $this->driver()->rename($path, $target);
 
@@ -760,6 +730,8 @@ class MediaPicker
             if ($this->driver()->isExists($target)) {
                 throw new LocalizedException(__('A file named "%1" already exists in this folder.', $sanitizedName));
             }
+
+            $this->assertUnused([$this->toSubscriberPath($absolutePath)], self::OPERATION_RENAME);
 
             $this->driver()->rename($absolutePath, $target);
 
