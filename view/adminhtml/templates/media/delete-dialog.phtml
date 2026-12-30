@@ -49,7 +49,7 @@ declare(strict_types=1);
                     </p>
                     <p class="nebula-subpanel mt-3" x-show="deleteCandidate" x-text="deleteCandidate ? deleteCandidate.relativePath : ''"></p>
                     <div class="mt-6 flex items-center justify-end gap-3">
-                        <button type="button" @click="closeDeleteDialog()" class="nebula-btn nebula-btn--ghost">
+                        <button type="button" x-ref="deleteCancel" @click="closeDeleteDialog()" class="nebula-btn nebula-btn--ghost">
                             <?= $escaper->escapeHtml((string) __('Cancel')) ?>
                         </button>
                         <button type="button" @click="confirmDeleteFile()" :disabled="busy" class="nebula-btn nebula-btn--danger-solid">
