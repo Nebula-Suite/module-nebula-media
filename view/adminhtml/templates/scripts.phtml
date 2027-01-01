@@ -16,7 +16,6 @@ $configJson = $block->getConfigJson();
 
 <div
     x-data="nebulaMediaPicker(<?= $escaper->escapeHtmlAttr($configJson) ?>)"
-    x-init="init()"
     class="nebula-media-picker"
 >
     <dialog x-ref="nebulaMediaPickerModal" class="nebula-modal"
