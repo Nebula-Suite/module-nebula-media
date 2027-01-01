@@ -17,6 +17,8 @@ class Trash
 {
     public const TABLE = 'nebula_media_trash';
 
+    public const EXPIRED_PAGE_SIZE = 500;
+
     public function __construct(
         private readonly ResourceConnection $resource
     ) {
@@ -104,7 +106,7 @@ class Trash
      *
      * @return array<int, array<string, mixed>>
      */
-    public function getExpired(int $now, int $limit = 500): array
+    public function getExpired(int $now, int $afterId = 0): array
     {
         $connection = $this->resource->getConnection();
 
@@ -112,8 +114,9 @@ class Trash
             $connection->select()
                 ->from($this->resource->getTableName(self::TABLE))
                 ->where('deleted_at + (retention_days * 86400) <= ?', $now)
-                ->order('deleted_at ASC')
-                ->limit($limit)
+                ->where('entity_id > ?', $afterId)
+                ->order('entity_id ASC')
+                ->limit(self::EXPIRED_PAGE_SIZE)
         );
     }
 }

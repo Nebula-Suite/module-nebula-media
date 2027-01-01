@@ -37,7 +37,9 @@ $configJson = $block->getConfigJson();
                 </button>
             </div>
 
-            <?= /* @noEscape */ $block->getBrowserHtml() ?>
+            <div class="nebula-media-shell">
+                <?= /* @noEscape */ $block->getBrowserHtml() ?>
+            </div>
 
             <div class="nebula-modal__footer">
                 <button type="button" @click="close()" class="nebula-btn nebula-btn--ghost">

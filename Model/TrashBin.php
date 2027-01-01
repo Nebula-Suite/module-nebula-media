@@ -7,6 +7,7 @@ namespace Nebula\Media\Model;
 use Magento\Framework\App\Filesystem\DirectoryList;
 use Magento\Framework\Exception\LocalizedException;
 use Magento\Framework\Filesystem;
+use Magento\Framework\Filesystem\Directory\WriteInterface;
 use Psr\Log\LoggerInterface;
 use Nebula\Media\Model\ResourceModel\AssetIndex;
 use Nebula\Media\Model\ResourceModel\Trash;
@@ -166,29 +167,78 @@ class TrashBin
     public function purgeExpired(?int $now = null): int
     {
         $media = $this->filesystem->getDirectoryWrite(DirectoryList::MEDIA);
-        $expired = $this->trash->getExpired($now ?? time());
-        $purged = [];
+        $now ??= time();
+        $afterId = 0;
+        $count = 0;
 
-        foreach ($expired as $entry) {
-            try {
-                if ($media->isExist((string) $entry['trash_path'])) {
-                    $media->delete((string) $entry['trash_path']);
+        do {
+            $expired = $this->trash->getExpired($now, $afterId);
+            $purged = [];
+
+            foreach ($expired as $entry) {
+                // Paging by id, so rows that keep failing cannot hold back the ones behind them.
+                $afterId = (int) $entry['entity_id'];
+                $path = (string) $entry['trash_path'];
+
+                try {
+                    $this->deleteTrashed($media, $path);
+                    $purged[] = $afterId;
+                } catch (Throwable $exception) {
+                    // Left in the ledger deliberately: a row whose bytes could not be deleted is a
+                    // file still taking up disk, and dropping the row would make it invisible.
+                    $this->logger->warning(sprintf(
+                        'Nebula media could not purge "%s": %s',
+                        $path,
+                        $exception->getMessage()
+                    ));
                 }
+            }
 
-                $purged[] = (int) $entry['entity_id'];
-            } catch (Throwable $exception) {
-                // Left in the ledger deliberately: a row whose bytes could not be deleted is a
-                // file still taking up disk, and dropping the row would make it invisible.
-                $this->logger->warning(sprintf(
-                    'Nebula media could not purge "%s": %s',
-                    $entry['trash_path'],
-                    $exception->getMessage()
-                ));
+            $this->trash->forget($purged);
+            $count += count($purged);
+        } while (count($expired) === Trash::EXPIRED_PAGE_SIZE);
+
+        return $count;
+    }
+
+    /**
+     * Delete one file, and only a file that really sits inside the trash folder.
+     *
+     * The framework's path check compares strings, so it follows a symlink out of the folder, and
+     * its delete() removes a directory with everything in it.
+     *
+     * @throws LocalizedException
+     */
+    private function deleteTrashed(WriteInterface $media, string $path): void
+    {
+        $segments = str_starts_with($path, self::ROOT . '/')
+            ? explode('/', substr($path, strlen(self::ROOT) + 1))
+            : [];
+
+        // A batch folder and at least a file name below it.
+        if (count($segments) < 2 || array_intersect($segments, ['', '.', '..']) !== []) {
+            throw new LocalizedException(__('The path is not a file in the media trash.'));
+        }
+
+        $walked = self::ROOT;
+
+        foreach ($segments as $segment) {
+            $walked .= '/' . $segment;
+
+            // phpcs:ignore Magento2.Functions.DiscouragedFunction -- the filesystem API has no link test
+            if (is_link($media->getAbsolutePath($walked))) {
+                throw new LocalizedException(__('The path goes through a symbolic link.'));
             }
         }
 
-        $this->trash->forget($purged);
+        if (!$media->isExist($path)) {
+            return;
+        }
 
-        return count($purged);
+        if (!$media->isFile($path)) {
+            throw new LocalizedException(__('The path is not a file.'));
+        }
+
+        $media->delete($path);
     }
 }
