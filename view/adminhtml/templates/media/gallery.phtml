@@ -19,7 +19,6 @@ declare(strict_types=1);
 <div class="nebula-page-container">
     <div
         x-data="nebulaMediaPicker(<?= $escaper->escapeHtmlAttr($block->getConfigJson()) ?>)"
-        x-init="init()"
         @keydown.escape.window="closeDeleteDialog()"
         class="nebula-media-picker nebula-media-gallery"
     >

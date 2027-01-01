@@ -189,7 +189,7 @@ declare(strict_types=1);
                             </template>
                         </select>
                     </label>
-                    <button type="button" @click="openBulkDeleteDialog()" :disabled="busy" class="nebula-btn nebula-btn--danger-solid nebula-btn--xs">
+                    <button type="button" @click="openBulkDeleteDialog($el)" :disabled="busy" class="nebula-btn nebula-btn--danger-solid nebula-btn--xs">
                         <i class="fa-solid fa-trash-can"></i><?= $escaper->escapeHtml((string) __('Delete selected')) ?>
                     </button>
                 </div>
@@ -206,7 +206,7 @@ declare(strict_types=1);
                 <p x-show="errorMessage" x-cloak class="nebula-media__error" x-text="errorMessage"></p>
             </div>
 
-            <div class="nebula-media-grid-wrap"
+            <div class="nebula-media-grid-wrap" tabindex="-1"
                  @dragover.prevent="dragPayload.length || (dragging = true)"
                  @dragleave.prevent="dragging = false"
                  @drop.prevent="dragPayload.length || dropUpload($event)">
@@ -287,7 +287,7 @@ declare(strict_types=1);
                                     <i class="fa-solid fa-check"></i>
                                 </button>
 
-                                <button type="button" @click.stop="openDeleteDialog(file)"
+                                <button type="button" @click.stop="openDeleteDialog(file, $el)"
                                         class="nebula-media__icon-btn nebula-media__icon-btn--danger nebula-media-tile__delete"
                                         :title="'<?= $escaper->escapeJs((string) __('Delete image')) ?>'">
                                     <i class="fa-solid fa-trash-can fa-xs"></i>
@@ -336,7 +336,7 @@ declare(strict_types=1);
                 <div class="nebula-media-detail__inner">
                     <div class="nebula-media-detail__head">
                         <span class="nebula-media-detail__title"><?= $escaper->escapeHtml((string) __('Details')) ?></span>
-                        <button type="button" @click="clearInspected()" class="nebula-media__icon-btn"
+                        <button type="button" @click="closePreview()" class="nebula-media__icon-btn"
                                 aria-label="<?= $escaper->escapeHtmlAttr((string) __('Close preview')) ?>">
                             <i class="fa-solid fa-xmark"></i>
                         </button>
@@ -491,7 +491,7 @@ declare(strict_types=1);
                     </div>
 
                     <div class="nebula-media-detail__foot">
-                        <button type="button" @click="openDeleteDialog(inspected)" :disabled="busy"
+                        <button type="button" @click="openDeleteDialog(inspected, $el)" :disabled="busy"
                                 class="nebula-btn nebula-btn--danger">
                             <i class="fa-solid fa-trash-can"></i><?= $escaper->escapeHtml((string) __('Delete')) ?>
                         </button>
