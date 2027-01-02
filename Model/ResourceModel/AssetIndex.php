@@ -721,9 +721,8 @@ class AssetIndex
         //
         // It was harmless here only by luck: `(int) false` is 0, every caller compares against a
         // real mtime, and 0 never matches one — so an unrecorded directory read as "stale" and got
-        // walked, which is the correct outcome for the wrong reason. The same mistake in
-        // `PathAlias::resolve()` was not harmless. A directory legitimately recorded with mtime 0
-        // must read as "never recorded" anyway, since 0 is not a freshness signal worth trusting.
+        // walked, which is the correct outcome for the wrong reason. A directory legitimately
+        // recorded with mtime 0 must read as "never recorded" anyway, since 0 is not a freshness signal worth trusting.
         $value = (string) $connection->fetchOne($select);
 
         return $value === '' ? null : (int) $value;

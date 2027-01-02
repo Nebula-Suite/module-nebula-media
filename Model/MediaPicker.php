@@ -14,7 +14,6 @@ use Magento\Framework\Filesystem\DriverInterface;
 use Psr\Log\LoggerInterface;
 use Nebula\Media\Model\Index\MediaIndexer;
 use Nebula\Media\Model\ResourceModel\AssetIndex;
-use Nebula\Media\Model\ResourceModel\PathAlias;
 use Nebula\Media\Model\Usage\MediaUsagePool;
 use Throwable;
 
@@ -69,7 +68,6 @@ class MediaPicker
         private readonly MediaThumbnailPool $thumbnails,
         private readonly CoreAssetMetadata $coreMetadata,
         private readonly MediaUsagePool $usagePool,
-        private readonly PathAlias $pathAlias,
         private readonly AssetMetadataWriter $metadataWriter,
         private readonly DuplicateFinder $duplicateFinder,
         private readonly TrashBin $trashBin,
@@ -405,7 +403,6 @@ class MediaPicker
             // file stays true. Targeted, so a move of six files costs six statements rather than a
             // re-walk of two folders.
             $this->assetIndex->movePath($step['from'], $step['to']);
-            $this->pathAlias->record($step['from'], $step['to']);
 
             $touchedDirectories[dirname($step['from'])] = true;
             $touchedDirectories[dirname($step['to'])] = true;

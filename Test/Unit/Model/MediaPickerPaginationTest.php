@@ -24,7 +24,6 @@ use Nebula\Media\Model\ResourceModel\AssetIndex;
 use Nebula\Media\Model\AssetMetadataWriter;
 use Nebula\Media\Model\DuplicateFinder;
 use Nebula\Media\Model\TrashBin;
-use Nebula\Media\Model\ResourceModel\PathAlias;
 use Nebula\Media\Model\Usage\MediaUsagePool;
 use Nebula\Media\Api\V1\MediaUsageSourceInterface;
 
@@ -105,7 +104,6 @@ class MediaPickerPaginationTest extends TestCase
             new MediaUsagePool($this->createMock(LoggerInterface::class), [
                 $this->createMock(MediaUsageSourceInterface::class),
             ]),
-            $this->createMock(PathAlias::class),
             $this->createMock(AssetMetadataWriter::class),
             $this->createMock(DuplicateFinder::class),
             $this->createMock(TrashBin::class),

@@ -24,7 +24,6 @@ use Nebula\Media\Model\ResourceModel\AssetIndex;
 use Nebula\Media\Model\AssetMetadataWriter;
 use Nebula\Media\Model\DuplicateFinder;
 use Nebula\Media\Model\TrashBin;
-use Nebula\Media\Model\ResourceModel\PathAlias;
 use Nebula\Media\Api\V1\MediaUsageSourceInterface;
 use Nebula\Media\Model\Usage\CoreContentUsageSource;
 use Nebula\Media\Model\Usage\MediaUsage;
@@ -101,7 +100,6 @@ class MediaPickerTest extends TestCase
             new MediaUsagePool($this->createMock(LoggerInterface::class), [
                 $this->createMock(MediaUsageSourceInterface::class),
             ]),
-            $this->createMock(PathAlias::class),
             $this->createMock(AssetMetadataWriter::class),
             $this->createMock(DuplicateFinder::class),
             $this->createMock(TrashBin::class),
@@ -379,7 +377,6 @@ class MediaPickerTest extends TestCase
             $this->thumbnails,
             $this->createMock(CoreAssetMetadata::class),
             new MediaUsagePool($this->createMock(LoggerInterface::class), $sources),
-            $this->createMock(PathAlias::class),
             $this->createMock(AssetMetadataWriter::class),
             $this->createMock(DuplicateFinder::class),
             $this->createMock(TrashBin::class),

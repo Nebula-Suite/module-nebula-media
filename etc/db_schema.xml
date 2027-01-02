@@ -227,29 +227,6 @@
     </table>
 
     <!--
-        Where a moved file used to live.
-
-        Every signed derivative URL already emitted is baked into FPC-cached HTML, a CDN, an email
-        and Google's index. Moving the source invalidates all of them at once, and a 404 is a
-        broken image on a page nobody is looking at. `Render` consults this on a source miss and
-        301s to the new URL for a documented grace period.
-    -->
-    <table name="nebula_media_alias" resource="default" engine="innodb" comment="Nebula media path aliases">
-        <column xsi:type="int" name="entity_id" unsigned="true" nullable="false" identity="true" comment="Entity ID"/>
-        <column xsi:type="varchar" name="old_path_hash" length="64" nullable="false" comment="sha256 hex of the path that moved"/>
-        <column xsi:type="varchar" name="old_path" length="512" nullable="false" comment="Where it used to be"/>
-        <column xsi:type="varchar" name="new_path" length="512" nullable="false" comment="Where it is now"/>
-        <column xsi:type="int" name="created_at" unsigned="true" nullable="false" default="0" comment="When the move happened"/>
-
-        <constraint xsi:type="primary" referenceId="PRIMARY">
-            <column name="entity_id"/>
-        </constraint>
-        <constraint xsi:type="unique" referenceId="NEBULA_MEDIA_ALIAS_OLD_PATH_HASH">
-            <column name="old_path_hash"/>
-        </constraint>
-    </table>
-
-    <!--
         Path mutations a subscriber failed to apply.
 
         The bytes move first and subscribers run after, because a subscriber that throws must not
